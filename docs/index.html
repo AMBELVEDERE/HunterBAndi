@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hunter bandi – AI &amp; Blockchain, Veneto</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1c2430; --muted: #5d6878; --line: #e2e6ec;
+    --accent: #3a4fd0; --red: #c62f3b; --orange: #c46a12; --green: #2f7d4f; --grey: #6b7380;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12161c; --card: #1b2129; --ink: #e8ecf1; --muted: #9aa5b4; --line: #2b333e; --accent: #8c9bff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+  header h1 { margin: 0 0 4px; font-size: 26px; }
+  header p { margin: 0; color: var(--muted); }
+  .note { margin-top: 10px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--card); border-radius: 6px; color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; margin: 22px 0; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .kpi b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--muted); font-size: 13px; }
+  h2 { font-size: 19px; margin: 34px 0 12px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .filters input, .filters select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  .filters input { flex: 1 1 220px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .card h3 { margin: 0; font-size: 16px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+  .tag { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .badge { padding: 2px 8px; border-radius: 999px; color: #fff; font-weight: 600; }
+  .u-alta { background: var(--red); } .u-media { background: var(--orange); } .u-bassa { background: var(--green); }
+  .u-sportello { background: var(--grey); } .u-scaduto { background: #444; }
+  .stars { color: #e0a100; letter-spacing: 1px; }
+  .card dl { margin: 0; display: grid; grid-template-columns: 82px 1fr; gap: 4px 10px; font-size: 13.5px; }
+  .card dt { color: var(--muted); }
+  .card dd { margin: 0; }
+  .why { font-size: 13px; color: var(--muted); font-style: italic; }
+  .card a { color: var(--accent); font-weight: 600; font-size: 13.5px; margin-top: auto; }
+  .warn { font-size: 12px; color: var(--orange); }
+  .timeline { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px 18px; }
+  .month { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .month:last-child { border-bottom: 0; }
+  .month h4 { margin: 0 0 6px; text-transform: capitalize; }
+  .month ul { margin: 0; padding-left: 18px; }
+  .month li { margin: 3px 0; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  .empty { color: var(--muted); padding: 20px; text-align: center; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Hunter bandi</h1>
+    <p id="profilo"></p>
+    <p>Ultimo aggiornamento: <strong id="aggiornato"></strong></p>
+    <div class="note" id="note" hidden></div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <h2>Bandi attivi</h2>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Cerca per titolo, ente, requisiti…">
+    <select id="cat"><option value="">Tutte le categorie</option><option>UE</option><option>Nazionale</option><option>Veneto</option></select>
+    <select id="aff"><option value="1">Affinità: tutte</option><option value="3">Affinità ≥ 3</option><option value="4">Affinità ≥ 4</option><option value="5">Solo 5/5</option></select>
+    <select id="sort"><option value="scadenza">Ordina per scadenza</option><option value="affinita">Ordina per affinità</option></select>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <h2>Roadmap scadenze (prossimi 4 mesi)</h2>
+  <div class="timeline" id="timeline"></div>
+
+  <h2>Misure chiuse o sospese</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Misura</th><th>Ente</th><th>Stato</th><th>Data</th></tr></thead>
+    <tbody id="chiusi"></tbody>
+  </table></div>
+
+  <footer>Report generato automaticamente ogni giorno con Gemini + Google Search. Verifica sempre requisiti e scadenze sul sito ufficiale prima di presentare domanda.</footer>
+</div>
+
+<script id="data" type="application/json">{
+ "aggiornato_il": "2026-12-18",
+ "profilo": "Startup innovativa Srl a guida femminile con sede in Veneto, attiva nei settori Intelligenza Artificiale e Blockchain.",
+ "note": "Dataset iniziale importato dalla ricerca su AI Studio (verifica fonti ufficiali al 18/12/2026).",
+ "bandi": [
+  {
+   "id": "women-techeu-2",
+   "titolo": "Women TechEU 2 EIC – Open Call",
+   "ente": "UE / EISMEA",
+   "categoria": "UE",
+   "scadenza": "2027-01-14",
+   "scadenza_testo": "Cut-off settimanali di ammissibilità ogni martedì fino al 15/06/2027; Full Proposal: 14/01/2027, 01/04/2027, 08/07/2027.",
+   "importo": "€ 75.000 a fondo perduto (equity-free) + mentoring e coaching EIC",
+   "forma": "Fondo perduto",
+   "requisiti": "Startup early-stage deep-tech (AI/Blockchain) in UE/Paesi Associati, costituita da 6 mesi a 8 anni, guidata o co-fondata da donne (ruoli C-level con almeno il 25% delle quote).",
+   "affinita": 5,
+   "motivazione": "Pensato esattamente per startup deep-tech guidate da donne: profilo pienamente in target.",
+   "url": "https://womentecheurope.eu/active-calls/"
+  },
+  {
+   "id": "smart-start-italia",
+   "titolo": "Smart&Start Italia",
+   "ente": "Invitalia / MIMIT",
+   "categoria": "Nazionale",
+   "scadenza": null,
+   "scadenza_testo": "A sportello, senza scadenza fissa fino a esaurimento risorse.",
+   "importo": "Piani da € 100.000 a € 1.500.000; tasso zero fino al 90% per startup interamente femminili o under-36 (80% standard) + € 10.000 di tutoraggio; conversione fino al 50% in fondo perduto con ingresso di investitori terzi.",
+   "forma": "Finanziamento a tasso zero (+ quota convertibile a fondo perduto)",
+   "requisiti": "Startup innovative iscritte alla sezione speciale del Registro Imprese da meno di 60 mesi, con focus su innovazione tecnologica (inclusi AI e Blockchain).",
+   "affinita": 5,
+   "motivazione": "Strumento principale per startup innovative, con maggiorazione per compagini femminili.",
+   "url": "https://www.invitalia.it/incentivi-e-strumenti/smartstart-italia"
+  },
+  {
+   "id": "voucher-cloud-cybersecurity",
+   "titolo": "Voucher Cloud & Cybersecurity",
+   "ente": "MIMIT",
+   "categoria": "Nazionale",
+   "scadenza": "2027-01-20",
+   "scadenza_testo": "20/01/2027 ore 12:00.",
+   "importo": "50% a fondo perduto fino a € 20.000 (spesa minima € 4.000)",
+   "forma": "Fondo perduto",
+   "requisiti": "PMI italiane (incluse startup Srl) per l'acquisto di servizi IaaS/PaaS/SaaS (incluse funzionalità AI) e cybersecurity da fornitori accreditati MIMIT.",
+   "affinita": 5,
+   "motivazione": "Copre direttamente costi cloud/AI tipici di una startup AI-Blockchain; scadenza ravvicinata.",
+   "url": "https://www.mimit.gov.it/it/incentivi/sostegno-alla-domanda-di-servizi-di-cloud-computing-e-cyber-security"
+  },
+  {
+   "id": "premio-luciano-miotto-9",
+   "titolo": "Premio Startup d'Impresa Luciano Miotto – 9ª edizione",
+   "ente": "t2i / Sistema Camerale Veneto & CCIAA Treviso-Belluno",
+   "categoria": "Veneto",
+   "scadenza": "2027-02-05",
+   "scadenza_testo": "05/02/2027.",
+   "importo": "€ 3.500 (1° premio) + accelerazione t2i; Premio Startup Femminile dedicato (€ 1.500 + 6 mesi di accelerazione t2i).",
+   "forma": "Premio in denaro + servizi di accelerazione",
+   "requisiti": "Startup innovative o aspiranti imprese con sede o progetto in Veneto; premialità per ESG e traiettorie AI/digitale.",
+   "affinita": 5,
+   "motivazione": "Territoriale (Veneto), con categoria femminile dedicata e premialità per AI.",
+   "url": "https://www.tb.camcom.gov.it/CCIAA_bandi.asp?cod=2791"
+  },
+  {
+   "id": "eic-accelerator-2027",
+   "titolo": "EIC Accelerator 2027",
+   "ente": "UE / European Innovation Council",
+   "categoria": "UE",
+   "scadenza": "2027-01-20",
+   "scadenza_testo": "Cut-off 20/01, 17/03, 01/09, 04/11/2027.",
+   "importo": "Fino a € 2,5M grant + € 0,5M–€ 10M equity",
+   "forma": "Blended finance (grant + equity)",
+   "requisiti": "PMI/startup con innovazioni deep-tech ad alto rischio e potenziale di scala europeo.",
+   "affinita": 4,
+   "motivazione": "Molto pertinente per deep-tech AI/Blockchain, ma altamente competitivo e richiede TRL avanzato.",
+   "url": "https://eic.ec.europa.eu/"
+  },
+  {
+   "id": "secure-open-call-2",
+   "titolo": "SECURE – Seconda Open Call",
+   "ente": "Digital Europe / ACN",
+   "categoria": "UE",
+   "scadenza": "2027-01-29",
+   "scadenza_testo": "29/01/2027.",
+   "importo": "50% fino a € 30.000",
+   "forma": "Fondo perduto",
+   "requisiti": "PMI che devono adeguarsi al Cyber Resilience Act (prodotti con elementi digitali).",
+   "affinita": 4,
+   "motivazione": "Rilevante se la startup sviluppa prodotti software soggetti al Cyber Resilience Act.",
+   "url": "https://www.acn.gov.it/"
+  },
+  {
+   "id": "grail-genesis-open-call",
+   "titolo": "GRAIL Genesis Open Call",
+   "ente": "Horizon Europe",
+   "categoria": "UE",
+   "scadenza": "2027-02-10",
+   "scadenza_testo": "10/02/2027.",
+   "importo": "Lump-sum al 100% fino a € 100.000 (single applicant)",
+   "forma": "Fondo perduto (cascade funding)",
+   "requisiti": "Progetti su dataset e AI generativa applicata alla robotica.",
+   "affinita": 4,
+   "motivazione": "Ottimo per competenze AI; richiede un'applicazione in ambito robotica.",
+   "url": "https://grail-robotics.ai/"
+  },
+  {
+   "id": "o-cei-open-call-2",
+   "titolo": "O-CEI – Seconda Open Call",
+   "ente": "Horizon Europe",
+   "categoria": "UE",
+   "scadenza": "2027-01-14",
+   "scadenza_testo": "14/01/2027.",
+   "importo": "Lump-sum € 200.000 per consorzio",
+   "forma": "Fondo perduto (cascade funding)",
+   "requisiti": "Consorzi di 2 entità su progetti Cloud-Edge-IoT.",
+   "affinita": 4,
+   "motivazione": "Tecnologicamente affine; richiede un partner per formare il consorzio.",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/"
+  },
+  {
+   "id": "incentivo-fiscale-30-startup",
+   "titolo": "Incentivo fiscale ordinario al 30% per investimenti in startup e PMI innovative",
+   "ente": "MIMIT",
+   "categoria": "Nazionale",
+   "scadenza": null,
+   "scadenza_testo": "Misura strutturale, riattivata a dicembre 2026 (decisione UE SA.121194).",
+   "importo": "Detrazione/deduzione del 30% per chi investe nel capitale della startup",
+   "forma": "Agevolazione fiscale per gli investitori",
+   "requisiti": "Startup e PMI innovative iscritte alla sezione speciale; beneficio per investitori (anche business angel).",
+   "affinita": 4,
+   "motivazione": "Leva utile per attrarre capitali e business angel nel round.",
+   "url": "https://www.mimit.gov.it/"
+  },
+  {
+   "id": "certificazione-conciliazione-uni-pdr-192",
+   "titolo": "Bando Certificazione Conciliazione Vita-Lavoro UNI/PdR 192:2026",
+   "ente": "Unioncamere / CCIAA Treviso-Belluno",
+   "categoria": "Veneto",
+   "scadenza": "2027-03-31",
+   "scadenza_testo": "31/03/2027.",
+   "importo": "Voucher € 2.459 + contributo certificazione € 1.800–€ 12.000 + esonero contributivo 1%",
+   "forma": "Voucher e contributo a fondo perduto",
+   "requisiti": "Imprese con almeno 1 dipendente.",
+   "affinita": 4,
+   "motivazione": "Coerente con un'impresa a guida femminile; richiede almeno un dipendente.",
+   "url": "https://www.tb.camcom.gov.it/"
+  },
+  {
+   "id": "seas-interreg-italia-croazia",
+   "titolo": "Bando SEAS – Interreg Italia-Croazia",
+   "ente": "Interreg Italia-Croazia",
+   "categoria": "UE",
+   "scadenza": "2027-01-15",
+   "scadenza_testo": "15/01/2027.",
+   "importo": "€ 80.000–€ 125.000 all'80%",
+   "forma": "Fondo perduto",
+   "requisiti": "Imprese delle province di Venezia, Padova e Rovigo con progetti in Blue Economy.",
+   "affinita": 3,
+   "motivazione": "Ammissibile solo se la sede è VE/PD/RO e il progetto riguarda la Blue Economy.",
+   "url": "https://www.italy-croatia.eu/"
+  },
+  {
+   "id": "horizon-europe-digital-2027",
+   "titolo": "Horizon Europe – Call DIGITAL 2027 (Cluster 4)",
+   "ente": "Commissione Europea",
+   "categoria": "UE",
+   "scadenza": "2027-03-18",
+   "scadenza_testo": "18/03/2027.",
+   "importo": "Variabile per topic (progetti collaborativi)",
+   "forma": "Fondo perduto",
+   "requisiti": "Consorzi transnazionali di ricerca e innovazione.",
+   "affinita": 3,
+   "motivazione": "Topic AI/dati pertinenti, ma serve entrare in un consorzio europeo.",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/"
+  },
+  {
+   "id": "nuova-sabatini",
+   "titolo": "Nuova Sabatini",
+   "ente": "MIMIT",
+   "categoria": "Nazionale",
+   "scadenza": null,
+   "scadenza_testo": "A sportello (oltre € 996M disponibili al 15/12/2026).",
+   "importo": "Contributo in conto impianti su finanziamenti per beni strumentali",
+   "forma": "Contributo su finanziamento bancario/leasing",
+   "requisiti": "PMI che acquistano macchinari, impianti, hardware, software e tecnologie digitali.",
+   "affinita": 3,
+   "motivazione": "Utile per investimenti in hardware/software; meno centrale per una startup asset-light.",
+   "url": "https://www.mimit.gov.it/"
+  },
+  {
+   "id": "disegni-plus-2026",
+   "titolo": "Disegni+ 2026",
+   "ente": "MIMIT / UIBM",
+   "categoria": "Nazionale",
+   "scadenza": null,
+   "scadenza_testo": "Aperto dal 17/12/2026, a sportello fino a esaurimento risorse.",
+   "importo": "Fino a € 60.000, copertura 80–85%",
+   "forma": "Fondo perduto",
+   "requisiti": "PMI titolari di disegni/modelli industriali registrati da valorizzare.",
+   "affinita": 2,
+   "motivazione": "Pertinente solo se la startup possiede disegni o modelli registrati.",
+   "url": "https://www.uibm.gov.it/"
+  },
+  {
+   "id": "autoimpiego-centro-nord",
+   "titolo": "Autoimpiego Centro-Nord",
+   "ente": "Invitalia",
+   "categoria": "Nazionale",
+   "scadenza": null,
+   "scadenza_testo": "A sportello, attivo in Veneto.",
+   "importo": "Fino a € 40.000 in voucher o 65% a fondo perduto",
+   "forma": "Voucher / fondo perduto",
+   "requisiti": "Riservato a under-35 inattivi, disoccupati, beneficiari GOL o working poor.",
+   "affinita": 2,
+   "motivazione": "Requisiti soggettivi restrittivi: valido solo se le socie rientrano nei target.",
+   "url": "https://www.invitalia.it/"
+  }
+ ],
+ "chiusi": [
+  {
+   "titolo": "ON – Oltre Nuove imprese a tasso zero",
+   "ente": "Invitalia / MIMIT",
+   "stato": "Chiuso",
+   "data": "2026-12-01",
+   "nota": ""
+  },
+  {
+   "titolo": "Fondo Impresa Femminile",
+   "ente": "Invitalia / MIMIT",
+   "stato": "Chiuso",
+   "data": null,
+   "nota": ""
+  },
+  {
+   "titolo": "Brevetti+ 2026",
+   "ente": "MIMIT",
+   "stato": "Chiuso",
+   "data": "2026-11-25",
+   "nota": ""
+  },
+  {
+   "titolo": "Marchi+ 2026",
+   "ente": "MIMIT",
+   "stato": "Chiuso",
+   "data": "2026-12-04",
+   "nota": ""
+  },
+  {
+   "titolo": "Fondo Veneto Competitività – Sezione Start Up Azione 1.3.5",
+   "ente": "Regione Veneto",
+   "stato": "Sospeso/chiuso",
+   "data": "2026-08-03",
+   "nota": ""
+  },
+  {
+   "titolo": "Fondo Veneto Competitività – Sezione Transizione FSC",
+   "ente": "Regione Veneto",
+   "stato": "Chiuso",
+   "data": "2026-05-28",
+   "nota": ""
+  },
+  {
+   "titolo": "Bando Startup Azione 1.1.3 b",
+   "ente": "Regione Veneto",
+   "stato": "Chiuso",
+   "data": "2026-05-21",
+   "nota": ""
+  },
+  {
+   "titolo": "LR 1/2000 Imprenditoria femminile",
+   "ente": "Regione Veneto",
+   "stato": "Chiuso",
+   "data": "2026-05-26",
+   "nota": ""
+  },
+  {
+   "titolo": "Voucher Doppia Transizione 2026",
+   "ente": "CCIAA venete",
+   "stato": "Chiuso / lista d'attesa",
+   "data": null,
+   "nota": ""
+  }
+ ]
+}</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
+const fmt = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('it-IT', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '—';
+const daysTo = s => s ? Math.round((new Date(s + 'T00:00:00') - today) / 864e5) : null;
+
+function urgency(b) {
+  const d = daysTo(b.scadenza);
+  if (d === null) return ['sportello', 'A sportello'];
+  if (d < 0) return ['scaduto', 'Scaduto'];
+  const txt = d === 0 ? 'Scade oggi' : `${d} gg`;
+  return [d <= 14 ? 'alta' : d <= 45 ? 'media' : 'bassa', txt];
+}
+
+document.getElementById('profilo').textContent = DATA.profilo || '';
+document.getElementById('aggiornato').textContent = fmt(DATA.aggiornato_il);
+if (DATA.note) { const n = document.getElementById('note'); n.textContent = DATA.note; n.hidden = false; }
+
+const bandi = DATA.bandi || [];
+const in30 = bandi.filter(b => { const d = daysTo(b.scadenza); return d !== null && d >= 0 && d <= 30; }).length;
+document.getElementById('kpis').innerHTML = [
+  [bandi.length, 'bandi attivi monitorati'],
+  [bandi.filter(b => b.affinita >= 5).length, 'ad affinità massima (5/5)'],
+  [in30, 'in scadenza entro 30 giorni'],
+  [bandi.filter(b => !b.scadenza).length, 'a sportello'],
+].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+
+function card(b) {
+  const [ucls, utxt] = urgency(b);
+  return `<article class="card">
+    <div class="meta"><span class="badge u-${ucls}">${esc(utxt)}</span><span class="tag">${esc(b.categoria)}</span>
+      <span class="stars" title="Affinità ${b.affinita}/5">${'★'.repeat(b.affinita)}${'☆'.repeat(5 - b.affinita)}</span></div>
+    <h3>${esc(b.titolo)}</h3>
+    <dl>
+      <dt>Ente</dt><dd>${esc(b.ente)}</dd>
+      <dt>Scadenza</dt><dd>${esc(b.scadenza_testo || fmt(b.scadenza))}</dd>
+      <dt>Importo</dt><dd>${esc(b.importo)}</dd>
+      <dt>Forma</dt><dd>${esc(b.forma)}</dd>
+      <dt>Requisiti</dt><dd>${esc(b.requisiti)}</dd>
+    </dl>
+    <div class="why">${esc(b.motivazione)}</div>
+    ${b.da_verificare ? '<div class="warn">⚠ Non confermato nell\'ultima verifica automatica: controllare sul sito ufficiale.</div>' : ''}
+    <a href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener">Fonte ufficiale →</a>
+  </article>`;
+}
+
+function renderGrid() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const cat = document.getElementById('cat').value;
+  const aff = +document.getElementById('aff').value;
+  const sort = document.getElementById('sort').value;
+  const list = bandi.filter(b => (!cat || b.categoria === cat) && b.affinita >= aff &&
+    (!q || [b.titolo, b.ente, b.requisiti, b.importo, b.motivazione].join(' ').toLowerCase().includes(q)));
+  const key = b => b.scadenza ? daysTo(b.scadenza) : 1e6;
+  list.sort(sort === 'affinita' ? (a, b) => b.affinita - a.affinita || key(a) - key(b) : (a, b) => key(a) - key(b) || b.affinita - a.affinita);
+  document.getElementById('grid').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">Nessun bando corrisponde ai filtri.</div>';
+}
+['q', 'cat', 'aff', 'sort'].forEach(id => document.getElementById(id).addEventListener('input', renderGrid));
+renderGrid();
+
+const upcoming = bandi.filter(b => { const d = daysTo(b.scadenza); return d !== null && d >= 0 && d <= 120; })
+  .sort((a, b) => a.scadenza.localeCompare(b.scadenza));
+const months = {};
+upcoming.forEach(b => {
+  const label = new Date(b.scadenza + 'T00:00:00').toLocaleDateString('it-IT', {month: 'long', year: 'numeric'});
+  (months[label] ||= []).push(b);
+});
+document.getElementById('timeline').innerHTML = Object.keys(months).length
+  ? Object.entries(months).map(([m, items]) => `<div class="month"><h4>${esc(m)}</h4><ul>${items.map(b =>
+      `<li><strong>${fmt(b.scadenza)}</strong> — ${esc(b.titolo)} <span class="tag">${esc(b.ente)}</span></li>`).join('')}</ul></div>`).join('')
+  : '<div class="empty">Nessuna scadenza nei prossimi 4 mesi.</div>';
+
+document.getElementById('chiusi').innerHTML = (DATA.chiusi || []).map(c =>
+  `<tr><td>${esc(c.titolo)}${c.nota ? `<br><small>${esc(c.nota)}</small>` : ''}</td><td>${esc(c.ente)}</td><td>${esc(c.stato)}</td><td>${fmt(c.data)}</td></tr>`
+).join('') || '<tr><td colspan="4" class="empty">Nessuna</td></tr>';
+</script>
+</body>
+</html>

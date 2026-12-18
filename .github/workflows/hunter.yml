@@ -1,0 +1,76 @@
+name: Hunter bandi giornaliero
+
+on:
+  schedule:
+    # GitHub usa l'ora UTC: due orari coprono le 8:00 italiane sia con l'ora solare (07 UTC) sia con l'ora legale (06 UTC).
+    # Lo step "Controlla orario" lascia passare solo l'esecuzione che cade nelle 8 italiane.
+    - cron: "0 6 * * *"
+    - cron: "0 7 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hunter-bandi
+  cancel-in-progress: false
+
+jobs:
+  hunter:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Controlla orario (8:00 Europe/Rome)
+        id: gate
+        run: |
+          ora=$(TZ=Europe/Rome date +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$ora" != "08" ] && [ "$ora" != "09" ]; then
+            echo "Ora italiana $ora: salto questa esecuzione."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installa dipendenze
+        if: steps.gate.outputs.run == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Cerca e verifica bandi, invia email
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python scripts/hunter.py --skip-if-done-today
+          else
+            python scripts/hunter.py
+          fi
+
+      - name: Salva dati e report aggiornati
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          git config user.name "hunter-bandi[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          if git diff --cached --quiet; then
+            echo "Nessuna modifica da salvare."
+          else
+            git commit -m "Aggiornamento bandi $(TZ=Europe/Rome date +%Y-%m-%d)"
+            git push
+          fi

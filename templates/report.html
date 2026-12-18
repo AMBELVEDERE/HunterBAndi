@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hunter bandi – AI &amp; Blockchain, Veneto</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1c2430; --muted: #5d6878; --line: #e2e6ec;
+    --accent: #3a4fd0; --red: #c62f3b; --orange: #c46a12; --green: #2f7d4f; --grey: #6b7380;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12161c; --card: #1b2129; --ink: #e8ecf1; --muted: #9aa5b4; --line: #2b333e; --accent: #8c9bff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+  header h1 { margin: 0 0 4px; font-size: 26px; }
+  header p { margin: 0; color: var(--muted); }
+  .note { margin-top: 10px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--card); border-radius: 6px; color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; margin: 22px 0; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .kpi b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--muted); font-size: 13px; }
+  h2 { font-size: 19px; margin: 34px 0 12px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .filters input, .filters select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  .filters input { flex: 1 1 220px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .card h3 { margin: 0; font-size: 16px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+  .tag { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .badge { padding: 2px 8px; border-radius: 999px; color: #fff; font-weight: 600; }
+  .u-alta { background: var(--red); } .u-media { background: var(--orange); } .u-bassa { background: var(--green); }
+  .u-sportello { background: var(--grey); } .u-scaduto { background: #444; }
+  .stars { color: #e0a100; letter-spacing: 1px; }
+  .card dl { margin: 0; display: grid; grid-template-columns: 82px 1fr; gap: 4px 10px; font-size: 13.5px; }
+  .card dt { color: var(--muted); }
+  .card dd { margin: 0; }
+  .why { font-size: 13px; color: var(--muted); font-style: italic; }
+  .card a { color: var(--accent); font-weight: 600; font-size: 13.5px; margin-top: auto; }
+  .warn { font-size: 12px; color: var(--orange); }
+  .timeline { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px 18px; }
+  .month { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .month:last-child { border-bottom: 0; }
+  .month h4 { margin: 0 0 6px; text-transform: capitalize; }
+  .month ul { margin: 0; padding-left: 18px; }
+  .month li { margin: 3px 0; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  .empty { color: var(--muted); padding: 20px; text-align: center; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Hunter bandi</h1>
+    <p id="profilo"></p>
+    <p>Ultimo aggiornamento: <strong id="aggiornato"></strong></p>
+    <div class="note" id="note" hidden></div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <h2>Bandi attivi</h2>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Cerca per titolo, ente, requisiti…">
+    <select id="cat"><option value="">Tutte le categorie</option><option>UE</option><option>Nazionale</option><option>Veneto</option></select>
+    <select id="aff"><option value="1">Affinità: tutte</option><option value="3">Affinità ≥ 3</option><option value="4">Affinità ≥ 4</option><option value="5">Solo 5/5</option></select>
+    <select id="sort"><option value="scadenza">Ordina per scadenza</option><option value="affinita">Ordina per affinità</option></select>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <h2>Roadmap scadenze (prossimi 4 mesi)</h2>
+  <div class="timeline" id="timeline"></div>
+
+  <h2>Misure chiuse o sospese</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Misura</th><th>Ente</th><th>Stato</th><th>Data</th></tr></thead>
+    <tbody id="chiusi"></tbody>
+  </table></div>
+
+  <footer>Report generato automaticamente ogni giorno con Gemini + Google Search. Verifica sempre requisiti e scadenze sul sito ufficiale prima di presentare domanda.</footer>
+</div>
+
+<script id="data" type="application/json">__BANDI_DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
+const fmt = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('it-IT', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '—';
+const daysTo = s => s ? Math.round((new Date(s + 'T00:00:00') - today) / 864e5) : null;
+
+function urgency(b) {
+  const d = daysTo(b.scadenza);
+  if (d === null) return ['sportello', 'A sportello'];
+  if (d < 0) return ['scaduto', 'Scaduto'];
+  const txt = d === 0 ? 'Scade oggi' : `${d} gg`;
+  return [d <= 14 ? 'alta' : d <= 45 ? 'media' : 'bassa', txt];
+}
+
+document.getElementById('profilo').textContent = DATA.profilo || '';
+document.getElementById('aggiornato').textContent = fmt(DATA.aggiornato_il);
+if (DATA.note) { const n = document.getElementById('note'); n.textContent = DATA.note; n.hidden = false; }
+
+const bandi = DATA.bandi || [];
+const in30 = bandi.filter(b => { const d = daysTo(b.scadenza); return d !== null && d >= 0 && d <= 30; }).length;
+document.getElementById('kpis').innerHTML = [
+  [bandi.length, 'bandi attivi monitorati'],
+  [bandi.filter(b => b.affinita >= 5).length, 'ad affinità massima (5/5)'],
+  [in30, 'in scadenza entro 30 giorni'],
+  [bandi.filter(b => !b.scadenza).length, 'a sportello'],
+].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+
+function card(b) {
+  const [ucls, utxt] = urgency(b);
+  return `<article class="card">
+    <div class="meta"><span class="badge u-${ucls}">${esc(utxt)}</span><span class="tag">${esc(b.categoria)}</span>
+      <span class="stars" title="Affinità ${b.affinita}/5">${'★'.repeat(b.affinita)}${'☆'.repeat(5 - b.affinita)}</span></div>
+    <h3>${esc(b.titolo)}</h3>
+    <dl>
+      <dt>Ente</dt><dd>${esc(b.ente)}</dd>
+      <dt>Scadenza</dt><dd>${esc(b.scadenza_testo || fmt(b.scadenza))}</dd>
+      <dt>Importo</dt><dd>${esc(b.importo)}</dd>
+      <dt>Forma</dt><dd>${esc(b.forma)}</dd>
+      <dt>Requisiti</dt><dd>${esc(b.requisiti)}</dd>
+    </dl>
+    <div class="why">${esc(b.motivazione)}</div>
+    ${b.da_verificare ? '<div class="warn">⚠ Non confermato nell\'ultima verifica automatica: controllare sul sito ufficiale.</div>' : ''}
+    <a href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener">Fonte ufficiale →</a>
+  </article>`;
+}
+
+function renderGrid() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const cat = document.getElementById('cat').value;
+  const aff = +document.getElementById('aff').value;
+  const sort = document.getElementById('sort').value;
+  const list = bandi.filter(b => (!cat || b.categoria === cat) && b.affinita >= aff &&
+    (!q || [b.titolo, b.ente, b.requisiti, b.importo, b.motivazione].join(' ').toLowerCase().includes(q)));
+  const key = b => b.scadenza ? daysTo(b.scadenza) : 1e6;
+  list.sort(sort === 'affinita' ? (a, b) => b.affinita - a.affinita || key(a) - key(b) : (a, b) => key(a) - key(b) || b.affinita - a.affinita);
+  document.getElementById('grid').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">Nessun bando corrisponde ai filtri.</div>';
+}
+['q', 'cat', 'aff', 'sort'].forEach(id => document.getElementById(id).addEventListener('input', renderGrid));
+renderGrid();
+
+const upcoming = bandi.filter(b => { const d = daysTo(b.scadenza); return d !== null && d >= 0 && d <= 120; })
+  .sort((a, b) => a.scadenza.localeCompare(b.scadenza));
+const months = {};
+upcoming.forEach(b => {
+  const label = new Date(b.scadenza + 'T00:00:00').toLocaleDateString('it-IT', {month: 'long', year: 'numeric'});
+  (months[label] ||= []).push(b);
+});
+document.getElementById('timeline').innerHTML = Object.keys(months).length
+  ? Object.entries(months).map(([m, items]) => `<div class="month"><h4>${esc(m)}</h4><ul>${items.map(b =>
+      `<li><strong>${fmt(b.scadenza)}</strong> — ${esc(b.titolo)} <span class="tag">${esc(b.ente)}</span></li>`).join('')}</ul></div>`).join('')
+  : '<div class="empty">Nessuna scadenza nei prossimi 4 mesi.</div>';
+
+document.getElementById('chiusi').innerHTML = (DATA.chiusi || []).map(c =>
+  `<tr><td>${esc(c.titolo)}${c.nota ? `<br><small>${esc(c.nota)}</small>` : ''}</td><td>${esc(c.ente)}</td><td>${esc(c.stato)}</td><td>${fmt(c.data)}</td></tr>`
+).join('') || '<tr><td colspan="4" class="empty">Nessuna</td></tr>';
+</script>
+</body>
+</html>
